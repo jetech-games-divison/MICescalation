@@ -7,6 +7,8 @@
 #include "Map/MetalMap.h"
 
 #include <cfloat>
+#include <algorithm>
+#include <cctype>
 
 #include "System/Misc/TracyDefs.h"
 
@@ -41,18 +43,24 @@ void CResourceHandler::AddResources() {
 	resourceMapAnalyzers.clear();
 	resourceMapAnalyzers.reserve(SResourcePack::MAX_RESOURCES);
 
+	// MICE (P8/D8): channel 0 is "Requisition" (uncapped), channel 1 "Money" (capped). The C++
+	// field/index identity is unchanged (Requisition rides .metal/index 0, Money rides .energy/
+	// index 1) — only the resolvable NAME and the uncapped flag move. GetResourceId() accepts the
+	// stock "metal"/"energy" as back-compat aliases.
 	CResourceDescription rMetal;
-	rMetal.name = "Metal";
+	rMetal.name = "Requisition";
 	rMetal.optimum = FLT_MAX;
 	rMetal.extractorRadius = mapInfo->map.extractorRadius;
 	rMetal.maxWorth = mapInfo->map.maxMetal;
+	rMetal.uncapped = true;
 	metalResourceId = AddResource(rMetal);
 
 	CResourceDescription rEnergy;
-	rEnergy.name = "Energy";
+	rEnergy.name = "Money";
 	rEnergy.optimum = FLT_MAX;
 	rEnergy.extractorRadius = 0.0f;
 	rEnergy.maxWorth = 0.0f;
+	rEnergy.uncapped = false;
 	energyResourceId = AddResource(rEnergy);
 }
 
@@ -86,9 +94,25 @@ const CResourceDescription* CResourceHandler::GetResourceByName(const std::strin
 int CResourceHandler::GetResourceId(const std::string& resourceName) const
 {
 	RECOIL_DETAILED_TRACY_ZONE;
+	// Exact (case-sensitive) name match first — resolves the canonical "Requisition"/"Money" and
+	// any future resource by its registered name.
 	const auto pred = [&](const CResourceDescription& rd) { return (resourceName == rd.name); };
 	const auto iter = std::find_if(resourceDescriptions.cbegin(), resourceDescriptions.cend(), pred);
-	return ((iter == resourceDescriptions.end())? -1: (iter - resourceDescriptions.cbegin()));
+	if (iter != resourceDescriptions.cend())
+		return (iter - resourceDescriptions.cbegin());
+
+	// MICE (P8/D8): full-string, case-insensitive aliases. The renamed channels stay reachable by
+	// their MICE names AND by the stock "metal"/"energy" (back-compat for base content and the
+	// debug probes that call SetTeamResource(team,"metal",...)). Full-string matching is what lets
+	// "Money" and "metal" coexist without the old first-char ('m') collision.
+	std::string lc = resourceName;
+	std::transform(lc.begin(), lc.end(), lc.begin(), [](unsigned char c) { return std::tolower(c); });
+	if (lc == "requisition" || lc == "req" || lc == "metal" || lc == "m")
+		return metalResourceId;
+	if (lc == "money" || lc == "energy" || lc == "e")
+		return energyResourceId;
+
+	return -1;
 }
 
 const unsigned char* CResourceHandler::GetResourceMap(int resourceId) const

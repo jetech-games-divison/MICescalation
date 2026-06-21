@@ -10,7 +10,8 @@ CR_REG_METADATA(CResourceDescription, (
 	CR_MEMBER(description),
 	CR_MEMBER(optimum),
 	CR_MEMBER(extractorRadius),
-	CR_MEMBER(maxWorth)
+	CR_MEMBER(maxWorth),
+	CR_MEMBER(uncapped)
 ))
 
 
@@ -40,6 +41,7 @@ CResourceDescription::CResourceDescription()
 , optimum(FLT_MAX)
 , extractorRadius(0.0f)
 , maxWorth(0.0f)
+, uncapped(false)
 {
 }
 

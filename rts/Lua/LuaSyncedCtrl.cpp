@@ -40,6 +40,7 @@
 #include "Sim/Misc/DamageArrayHandler.h"
 #include "Sim/Misc/LosHandler.h"
 #include "Sim/Misc/ModInfo.h"
+#include "Sim/Misc/ResourceHandler.h"
 #include "Sim/Misc/SmoothHeightMesh.h"
 #include "Sim/Misc/Team.h"
 #include "Sim/Misc/TeamHandler.h"
@@ -1211,11 +1212,11 @@ int LuaSyncedCtrl::AddTeamResource(lua_State* L)
 
 	const float value = max(0.0f, luaL_checkfloat(L, 3));
 
-	switch (type[0]) {
-		case 'm': { team->AddResources({value, 0.0f}); } break;
-		case 'e': { team->AddResources({0.0f, value}); } break;
-		default : {                                    } break;
-	}
+	// MICE (P8/D8): resolve via the handler (alias-aware: "Requisition"/"Money" + stock
+	// "metal"/"energy"), not a first-char switch that would misroute "Money" to metal.
+	const int rid = resourceHandler->GetResourceId(type);
+	if (rid == resourceHandler->GetMetalId()) { team->AddResources({value, 0.0f}); }
+	else if (rid == resourceHandler->GetEnergyId()) { team->AddResources({0.0f, value}); }
 
 	return 0;
 }
@@ -1261,19 +1262,15 @@ int LuaSyncedCtrl::UseTeamResource(lua_State* L)
 
 		const float value = std::max(0.0f, luaL_checkfloat(L, 3));
 
-		switch (type[0]) {
-			case 'm': {
-				team->resPull.metal += value;
-				lua_pushboolean(L, team->UseResources({value, 0.0f}));
-				return 1;
-			} break;
-			case 'e': {
-				team->resPull.energy += value;
-				lua_pushboolean(L, team->UseResources({0.0f, value}));
-				return 1;
-			} break;
-			default: {
-			} break;
+		const int rid = resourceHandler->GetResourceId(type);
+		if (rid == resourceHandler->GetMetalId()) {
+			team->resPull.metal += value;
+			lua_pushboolean(L, team->UseResources({value, 0.0f}));
+			return 1;
+		} else if (rid == resourceHandler->GetEnergyId()) {
+			team->resPull.energy += value;
+			lua_pushboolean(L, team->UseResources({0.0f, value}));
+			return 1;
 		}
 
 		return 0;
@@ -1292,11 +1289,9 @@ int LuaSyncedCtrl::UseTeamResource(lua_State* L)
 			const char* key = lua_tostring(L, LUA_TABLE_KEY_INDEX);
 			const float value = std::max(0.0f, lua_tofloat(L, LUA_TABLE_VALUE_INDEX));
 
-			switch (key[0]) {
-				case 'm': { metal  = value; } break;
-				case 'e': { energy = value; } break;
-				default : {                 } break;
-			}
+			const int rid = resourceHandler->GetResourceId(key);
+			if (rid == resourceHandler->GetMetalId()) { metal  = value; }
+			else if (rid == resourceHandler->GetEnergyId()) { energy = value; }
 		}
 
 		team->resPull.metal  += metal;
@@ -1341,26 +1336,31 @@ int LuaSyncedCtrl::SetTeamResource(lua_State* L)
 
 	const float value = std::max(0.0f, luaL_checkfloat(L, 3));
 
-	switch (hashString(luaL_checkstring(L, 2))) {
-		case hashString("m"):
-		case hashString("metal"): {
-			team->res.metal = std::min<float>(team->resStorage.metal, value);
-		} break;
+	const char* resType = luaL_checkstring(L, 2);
 
-		case hashString("e"):
-		case hashString("energy"): {
-			team->res.energy = std::min<float>(team->resStorage.energy, value);
-		} break;
-
+	// Storage-capacity setters keep their explicit suffix forms.
+	switch (hashString(resType)) {
 		case hashString("ms"):
 		case hashString("metalStorage"): {
 			team->res.metal = std::min<float>(team->res.metal, team->resStorage.metal = value);
-		} break;
+		} return 0;
 
 		case hashString("es"):
 		case hashString("energyStorage"): {
 			team->res.energy = std::min<float>(team->res.energy, team->resStorage.energy = value);
-		} break;
+		} return 0;
+	}
+
+	// Plain resource amount: alias-aware resolve (MICE P8/D8), respecting the per-channel uncapped
+	// flag — Requisition is uncapped, so set the exact value and never clamp to storage (P8.3).
+	const int rid = resourceHandler->GetResourceId(resType);
+	const CResourceDescription* rd = (rid >= 0) ? resourceHandler->GetResource(rid) : nullptr;
+	const bool uncapped = (rd != nullptr && rd->uncapped);
+
+	if (rid == resourceHandler->GetMetalId()) {
+		team->res.metal = uncapped ? value : std::min<float>(team->resStorage.metal, value);
+	} else if (rid == resourceHandler->GetEnergyId()) {
+		team->res.energy = uncapped ? value : std::min<float>(team->resStorage.energy, value);
 	}
 
 	return 0;
@@ -1445,29 +1445,25 @@ int LuaSyncedCtrl::ShareTeamResource(lua_State* L)
 	const char* type = luaL_checkstring(L, 3);
 	float amount = luaL_checkfloat(L, 4);
 
-	switch (type[0]) {
-		case 'm': {
-			amount = std::min(amount, (float)team1->res.metal);
+	const int rid = resourceHandler->GetResourceId(type);
+	if (rid == resourceHandler->GetMetalId()) {
+		amount = std::min(amount, (float)team1->res.metal);
 
-			team1->res.metal                       -= amount;
-			team1->resSent.metal                   += amount;
-			team1->GetCurrentStats().metalSent     += amount;
-			team2->res.metal                       += amount;
-			team2->resReceived.metal               += amount;
-			team2->GetCurrentStats().metalReceived += amount;
-		} break;
-		case 'e': {
-			amount = std::min(amount, (float)team1->res.energy);
+		team1->res.metal                       -= amount;
+		team1->resSent.metal                   += amount;
+		team1->GetCurrentStats().metalSent     += amount;
+		team2->res.metal                       += amount;
+		team2->resReceived.metal               += amount;
+		team2->GetCurrentStats().metalReceived += amount;
+	} else if (rid == resourceHandler->GetEnergyId()) {
+		amount = std::min(amount, (float)team1->res.energy);
 
-			team1->res.energy                       -= amount;
-			team1->resSent.energy                   += amount;
-			team1->GetCurrentStats().energySent     += amount;
-			team2->res.energy                       += amount;
-			team2->resReceived.energy               += amount;
-			team2->GetCurrentStats().energyReceived += amount;
-		} break;
-		default: {
-		} break;
+		team1->res.energy                       -= amount;
+		team1->resSent.energy                   += amount;
+		team1->GetCurrentStats().energySent     += amount;
+		team2->res.energy                       += amount;
+		team2->resReceived.energy               += amount;
+		team2->GetCurrentStats().energyReceived += amount;
 	}
 
 	return 0;

@@ -152,6 +152,10 @@ public:
 
 	/// What value 255 in the resource map is worth
 	float maxWorth;
+
+	/// MICE (P8.3/D8): if true, this resource never clamps to storage — an uncapped wallet whose
+	/// reported excess is always 0. Set for Requisition (channel 0); Money (channel 1) stays capped.
+	bool uncapped = false;
 };
 
 

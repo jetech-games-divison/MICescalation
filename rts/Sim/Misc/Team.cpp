@@ -3,6 +3,7 @@
 #include "Team.h"
 
 #include "TeamHandler.h"
+#include "ResourceHandler.h"
 #include "GlobalSynced.h"
 #include "ExternalAI/SkirmishAIHandler.h"
 #include "Game/Players/Player.h"
@@ -153,6 +154,12 @@ void CTeam::AddMetal(float amount, bool useIncomeMultiplier)
 	res.metal += amount;
 	resIncome.metal += amount;
 
+	// MICE (P8.3): an uncapped channel (Requisition rides the metal channel) never clamps to
+	// storage — no overflow into resDelayedShare, so a wallet can grow without bound.
+	const CResourceDescription* rdMetal = resourceHandler->GetResource(resourceHandler->GetMetalId());
+	if (rdMetal != nullptr && rdMetal->uncapped)
+		return;
+
 	if (res.metal <= resStorage.metal)
 		return;
 
@@ -193,6 +200,11 @@ void CTeam::AddResources(SResourcePack amount, bool useIncomeMultiplier)
 	resIncome += amount;
 
 	for (int i = 0; i < SResourcePack::MAX_RESOURCES; ++i) {
+		// MICE (P8.3): skip the storage clamp for uncapped channels (Requisition).
+		const CResourceDescription* rd = resourceHandler->GetResource(i);
+		if (rd != nullptr && rd->uncapped)
+			continue;
+
 		if (res[i] <= resStorage[i])
 			continue;
 
@@ -394,8 +406,12 @@ void CTeam::SlowUpdate()
 		}
 	}
 
-	// clamp resource levels to storage capacity
-	if (res.metal > resStorage.metal) {
+	// clamp resource levels to storage capacity (MICE P8.3: an uncapped channel never clamps and
+	// always reports zero excess — Requisition rides the metal channel)
+	const CResourceDescription* mRes = resourceHandler->GetResource(resourceHandler->GetMetalId());
+	const bool metalUncapped = (mRes != nullptr && mRes->uncapped);
+
+	if (!metalUncapped && res.metal > resStorage.metal) {
 		resPrevExcess.metal = (res.metal - resStorage.metal);
 		currentStats.metalExcess += resPrevExcess.metal;
 		res.metal = resStorage.metal;

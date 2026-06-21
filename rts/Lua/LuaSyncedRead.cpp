@@ -39,6 +39,7 @@
 #include "Sim/Misc/LosHandler.h"
 #include "Sim/Misc/SmoothHeightMesh.h"
 #include "Sim/Misc/QuadField.h"
+#include "Sim/Misc/ResourceHandler.h"
 #include "Sim/Misc/TeamHandler.h"
 #include "Sim/Misc/Wind.h"
 #include "Sim/Misc/CollisionHandler.h"
@@ -1844,33 +1845,31 @@ int LuaSyncedRead::GetTeamResources(lua_State* L)
 	if (!LuaUtils::IsAlliedTeam(L, teamID))
 		return 0;
 
-	switch (luaL_checkstring(L, 2)[0]) {
-		case 'm': {
-			lua_pushnumber(L, team->res.metal);
-			lua_pushnumber(L, team->resStorage.metal);
-			lua_pushnumber(L, team->resPrevPull.metal);
-			lua_pushnumber(L, team->resPrevIncome.metal);
-			lua_pushnumber(L, team->resPrevExpense.metal);
-			lua_pushnumber(L, team->resShare.metal);
-			lua_pushnumber(L, team->resPrevSent.metal);
-			lua_pushnumber(L, team->resPrevReceived.metal);
-			lua_pushnumber(L, team->resPrevExcess.metal);
-			return 9;
-		} break;
-		case 'e': {
-			lua_pushnumber(L, team->res.energy);
-			lua_pushnumber(L, team->resStorage.energy);
-			lua_pushnumber(L, team->resPrevPull.energy);
-			lua_pushnumber(L, team->resPrevIncome.energy);
-			lua_pushnumber(L, team->resPrevExpense.energy);
-			lua_pushnumber(L, team->resShare.energy);
-			lua_pushnumber(L, team->resPrevSent.energy);
-			lua_pushnumber(L, team->resPrevReceived.energy);
-			lua_pushnumber(L, team->resPrevExcess.energy);
-			return 9;
-		} break;
-		default: {
-		} break;
+	// MICE (P8/D8): resolve the resource by name through the handler (alias-aware: the MICE names
+	// "Requisition"/"Money" and the stock "metal"/"energy"), not a first-char switch.
+	const int rid = resourceHandler->GetResourceId(luaL_checkstring(L, 2));
+	if (rid == resourceHandler->GetMetalId()) {
+		lua_pushnumber(L, team->res.metal);
+		lua_pushnumber(L, team->resStorage.metal);
+		lua_pushnumber(L, team->resPrevPull.metal);
+		lua_pushnumber(L, team->resPrevIncome.metal);
+		lua_pushnumber(L, team->resPrevExpense.metal);
+		lua_pushnumber(L, team->resShare.metal);
+		lua_pushnumber(L, team->resPrevSent.metal);
+		lua_pushnumber(L, team->resPrevReceived.metal);
+		lua_pushnumber(L, team->resPrevExcess.metal);
+		return 9;
+	} else if (rid == resourceHandler->GetEnergyId()) {
+		lua_pushnumber(L, team->res.energy);
+		lua_pushnumber(L, team->resStorage.energy);
+		lua_pushnumber(L, team->resPrevPull.energy);
+		lua_pushnumber(L, team->resPrevIncome.energy);
+		lua_pushnumber(L, team->resPrevExpense.energy);
+		lua_pushnumber(L, team->resShare.energy);
+		lua_pushnumber(L, team->resPrevSent.energy);
+		lua_pushnumber(L, team->resPrevReceived.energy);
+		lua_pushnumber(L, team->resPrevExcess.energy);
+		return 9;
 	}
 
 	return 0;
@@ -1936,25 +1935,21 @@ int LuaSyncedRead::GetTeamResourceStats(lua_State* L)
 
 	const TeamStatistics& stats = team->GetCurrentStats();
 
-	switch (luaL_checkstring(L, 2)[0]) {
-		case 'm': {
-			lua_pushnumber(L, stats.metalUsed);
-			lua_pushnumber(L, stats.metalProduced);
-			lua_pushnumber(L, stats.metalExcess);
-			lua_pushnumber(L, stats.metalReceived);
-			lua_pushnumber(L, stats.metalSent);
-			return 5;
-		} break;
-		case 'e': {
-			lua_pushnumber(L, stats.energyUsed);
-			lua_pushnumber(L, stats.energyProduced);
-			lua_pushnumber(L, stats.energyExcess);
-			lua_pushnumber(L, stats.energyReceived);
-			lua_pushnumber(L, stats.energySent);
-			return 5;
-		} break;
-		default: {
-		} break;
+	const int rid = resourceHandler->GetResourceId(luaL_checkstring(L, 2));
+	if (rid == resourceHandler->GetMetalId()) {
+		lua_pushnumber(L, stats.metalUsed);
+		lua_pushnumber(L, stats.metalProduced);
+		lua_pushnumber(L, stats.metalExcess);
+		lua_pushnumber(L, stats.metalReceived);
+		lua_pushnumber(L, stats.metalSent);
+		return 5;
+	} else if (rid == resourceHandler->GetEnergyId()) {
+		lua_pushnumber(L, stats.energyUsed);
+		lua_pushnumber(L, stats.energyProduced);
+		lua_pushnumber(L, stats.energyExcess);
+		lua_pushnumber(L, stats.energyReceived);
+		lua_pushnumber(L, stats.energySent);
+		return 5;
 	}
 
 	return 0;
