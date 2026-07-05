@@ -91,11 +91,20 @@ void CGroundBlockingObjectMap::AddGroundBlockingObject(CSolidObject* object, con
 				objectCol.SetBlockBuildingAt(x, z);
 				continue;
 			}
-			// Hold off on this because BAR is using these yardmap types for controlling building upgrades.
-			// if (yardmapState & (YARDMAP_YARD|YARDMAP_YARDINV)) {
-			// 	objectCol.SetBlockBuildingAt(x, z);
-			// 	// may still need to be added to ground map.
-			// }
+			// MICE fork divergence (factory build-pad bury fix). A factory's YARD/YARDINV cells must
+			// block foreign BUILDING placement even while the yard is OPEN. BLOCK_BUILDING is read only by
+			// the build-placement test (CGameHelper::TestBuildSquare), never by pathing, so unit egress
+			// through an open yard is unaffected. Upstream left this off because BAR uses these yardmap
+			// types for building-upgrade mechanics; MICE has none. Without it, while a factory produces
+			// (yard open) OpenBlockingYard drops its 'c' cells from the blocking map, so an engineer can
+			// place a solid building on the factory's own pad — permanently jamming it at CFactory::StartBuild
+			// (which bails forever when the buildee spawn cell is occupied by a foreign object). The matching
+			// teardown (ClearBlockBuildingAt for YARD/YARDINV) is already live in RemoveGroundBlockingObject.
+			// NOTE: intentionally NO `continue` — the cell must still fall through to the mask test below so
+			// its ground-map membership tracks the open/closed mask exactly as before.
+			if (yardmapState & (YARDMAP_YARD|YARDMAP_YARDINV)) {
+				objectCol.SetBlockBuildingAt(x, z);
+			}
 
 			// unit yardmaps always contain sx=UnitDef::xsize * sz=UnitDef::zsize
 			// cells (the unit->moveDef footprint can have different dimensions)
