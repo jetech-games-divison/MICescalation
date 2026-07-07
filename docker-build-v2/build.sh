@@ -179,7 +179,13 @@ if [[ "$GIT_DIR" != "$GIT_COMMON_DIR" ]]; then
   WORKTREE_MOUNTS="-v $GIT_COMMON_DIR:$GIT_COMMON_DIR:ro"
 fi
 
-$RUNTIME run --platform=linux/$ARCH -it --rm \
+# Allocate a pseudo-TTY only when one is actually available. Non-interactive / CI shells
+# have no TTY and `docker run -t` aborts with "the input device is not a TTY".
+# (MICE P1.2 tweak — makes the build runnable headless; harmless interactively.)
+TTY_FLAGS=""
+if [ -t 0 ] && [ -t 1 ]; then TTY_FLAGS="-it"; fi
+
+$RUNTIME run --platform=linux/$ARCH $TTY_FLAGS --rm \
     -v "$CWD${P}":/build/src:z,ro \
     -v "$CWD${P}.cache${P}ccache-$PLATFORM":/build/cache:z,rw \
     -v "$CWD${P}build-$PLATFORM":/build/out:z,rw \
