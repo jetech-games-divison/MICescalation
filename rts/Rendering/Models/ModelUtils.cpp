@@ -263,15 +263,19 @@ void Skinning::ReparentCompleteMeshesToBones(S3DModel* model, const std::vector<
 
 void ModelUtils::CalculateModelDimensions(S3DModel* model, S3DModelPiece* piece)
 {
-	// TODO fix
-	const CMatrix44f scaleRotMat = piece->ComposeTransform(ZeroVector, ZeroVector, piece->scale).ToMatrix();
+	// bposeTransform is the transform the piece is drawn with at rest, all parents and baked
+	// rotations included (glTF models always carry one on the root, which turns Z-up into Y-up)
+	const Transform& bposeTra = piece->bposeTransform;
 
-	// cannot set this until parent relations are known, so either here or in BuildPieceHierarchy()
-	piece->goffset = scaleRotMat.Mul(piece->offset) + ((piece->parent != nullptr) ? piece->parent->goffset : ZeroVector);
+	piece->goffset = bposeTra.t;
 
-	// update model min/max extents
-	model->mins = float3::min(piece->goffset + piece->mins, model->mins);
-	model->maxs = float3::max(piece->goffset + piece->maxs, model->maxs);
+	// update model min/max extents; per vertex, since a rotated bounding box would be too large
+	for (const auto& vert : piece->GetVerticesVec()) {
+		const float3 modelPos = bposeTra * vert.pos;
+
+		model->mins = float3::min(modelPos, model->mins);
+		model->maxs = float3::max(modelPos, model->maxs);
+	}
 
 	piece->SetCollisionVolume(CollisionVolume('b', 'z', piece->maxs - piece->mins, (piece->maxs + piece->mins) * 0.5f));
 
@@ -286,6 +290,7 @@ void ModelUtils::CalculateModelProperties(S3DModel* model, const LuaTable& model
 	RECOIL_DETAILED_TRACY_ZONE;
 
 	model->UpdatePiecesMinMaxExtents();
+	model->GetRootPiece()->SetPieceTransform(Transform()); // the loader does this too, but only after parsing
 	CalculateModelDimensions(model, model->GetRootPiece());
 
 	model->mins = modelTable.GetFloat3("mins", model->mins);
@@ -329,6 +334,7 @@ void ModelUtils::ApplyModelProperties(S3DModel* model, const ModelParams& modelP
 	RECOIL_DETAILED_TRACY_ZONE;
 
 	model->UpdatePiecesMinMaxExtents();
+	model->GetRootPiece()->SetPieceTransform(Transform()); // the loader does this too, but only after parsing
 	CalculateModelDimensions(model, model->GetRootPiece());
 
 	// Note the content from Lua table will overwrite whatever has already been defined in modelParams
