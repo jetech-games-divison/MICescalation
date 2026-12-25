@@ -57,6 +57,13 @@ void CModelDrawerHelper::EnableTexturesCommon()
 	glEnable(GL_TEXTURE_CUBE_MAP);
 	glBindTexture(GL_TEXTURE_CUBE_MAP, cubeMapHandler.GetSpecularTextureID());
 
+	// units 20 (tex3) and 21 are above all others the engine uses, the map goes up to 19
+	if (cubeMapHandler.GetEnvMipSamplerID() != 0) {
+		glActiveTexture(GL_TEXTURE21);
+		glBindTexture(GL_TEXTURE_CUBE_MAP, cubeMapHandler.GetEnvReflectionTextureID());
+		glBindSampler(21, cubeMapHandler.GetEnvMipSamplerID());
+	}
+
 	glActiveTexture(GL_TEXTURE0);
 	glEnable(GL_TEXTURE_2D);
 }
@@ -75,6 +82,15 @@ void CModelDrawerHelper::DisableTexturesCommon()
 
 	glActiveTexture(GL_TEXTURE4);
 	glDisable(GL_TEXTURE_CUBE_MAP);
+
+	glActiveTexture(GL_TEXTURE20);
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	if (cubeMapHandler.GetEnvMipSamplerID() != 0) {
+		glActiveTexture(GL_TEXTURE21);
+		glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+		glBindSampler(21, 0);
+	}
 
 	glActiveTexture(GL_TEXTURE0);
 	glDisable(GL_TEXTURE_2D);
@@ -215,6 +231,8 @@ void CModelDrawerHelper3DO::PopRenderState() const
 void CModelDrawerHelper3DO::BindOpaqueTex(const CS3OTextureHandler::S3OTexMat* textureMat) const
 {
 	RECOIL_DETAILED_TRACY_ZONE;
+	glActiveTexture(GL_TEXTURE20);
+	glBindTexture(GL_TEXTURE_2D, textureHandlerS3O.GetDummyTex3());
 	glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, textureHandler3DO.GetAtlasTex2ID());
 	glActiveTexture(GL_TEXTURE0);
@@ -224,6 +242,8 @@ void CModelDrawerHelper3DO::BindOpaqueTex(const CS3OTextureHandler::S3OTexMat* t
 void CModelDrawerHelper3DO::UnbindOpaqueTex() const
 {
 	RECOIL_DETAILED_TRACY_ZONE;
+	glActiveTexture(GL_TEXTURE20);
+	glBindTexture(GL_TEXTURE_2D, 0);
 	glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, 0);
 	glActiveTexture(GL_TEXTURE0);
@@ -251,6 +271,8 @@ void CModelDrawerHelper3DO::UnbindShadowTex() const
 void CModelDrawerHelperS3O::BindOpaqueTex(const CS3OTextureHandler::S3OTexMat* textureMat) const
 {
 	RECOIL_DETAILED_TRACY_ZONE;
+	glActiveTexture(GL_TEXTURE20);
+	glBindTexture(GL_TEXTURE_2D, textureMat->tex3);
 	glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, textureMat->tex2);
 	glActiveTexture(GL_TEXTURE0);
@@ -260,6 +282,8 @@ void CModelDrawerHelperS3O::BindOpaqueTex(const CS3OTextureHandler::S3OTexMat* t
 void CModelDrawerHelperS3O::UnbindOpaqueTex() const
 {
 	RECOIL_DETAILED_TRACY_ZONE;
+	glActiveTexture(GL_TEXTURE20);
+	glBindTexture(GL_TEXTURE_2D, 0);
 	glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, 0);
 	glActiveTexture(GL_TEXTURE0);
@@ -287,6 +311,8 @@ void CModelDrawerHelperS3O::UnbindShadowTex() const
 void CModelDrawerHelperASS::BindOpaqueTex(const CS3OTextureHandler::S3OTexMat* textureMat) const
 {
 	RECOIL_DETAILED_TRACY_ZONE;
+	glActiveTexture(GL_TEXTURE20);
+	glBindTexture(GL_TEXTURE_2D, textureMat->tex3);
 	glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, textureMat->tex2);
 	glActiveTexture(GL_TEXTURE0);
@@ -296,6 +322,8 @@ void CModelDrawerHelperASS::BindOpaqueTex(const CS3OTextureHandler::S3OTexMat* t
 void CModelDrawerHelperASS::UnbindOpaqueTex() const
 {
 	RECOIL_DETAILED_TRACY_ZONE;
+	glActiveTexture(GL_TEXTURE20);
+	glBindTexture(GL_TEXTURE_2D, 0);
 	glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, 0);
 	glActiveTexture(GL_TEXTURE0);

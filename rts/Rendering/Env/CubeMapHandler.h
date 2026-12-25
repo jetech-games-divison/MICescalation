@@ -18,6 +18,7 @@ public:
 	unsigned int GetEnvReflectionTextureID() const { return envReflectionTexID; }
 	unsigned int GetSkyReflectionTextureID() const { return skyReflectionTexID; }
 	unsigned int GetSpecularTextureID() const { return specularTexID; }
+	unsigned int GetEnvMipSamplerID() const { return envMipSamplerID; }
 	unsigned int GetReflectionTextureSize() const { return reflTexSize; }
 	unsigned int GetSpecularTextureSize() const { return specTexSize; }
 
@@ -30,6 +31,9 @@ private:
 	unsigned int envReflectionTexID; // sky and map
 	unsigned int skyReflectionTexID; // sky only
 	unsigned int specularTexID;
+
+	// reads the mipmaps of envReflectionTexID, which its own filter leaves alone; 0 without GL4
+	unsigned int envMipSamplerID = 0;
 
 	unsigned int reflTexSize;
 	unsigned int specTexSize;

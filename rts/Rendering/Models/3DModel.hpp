@@ -80,7 +80,7 @@ struct S3DModel
 
 	const ScopedTransformMemAlloc& GetTransformAlloc() const { return traAlloc; }
 public:
-	static constexpr size_t NUM_MODEL_TEXTURES = 2;
+	static constexpr size_t NUM_MODEL_TEXTURES = 3;
 
 	std::string name;
 	std::array<std::string, NUM_MODEL_TEXTURES> texs;

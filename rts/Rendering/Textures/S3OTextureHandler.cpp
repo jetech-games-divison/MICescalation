@@ -30,12 +30,12 @@ LOG_REGISTER_SECTION_GLOBAL(LOG_SECTION_TEXTURE)
 #endif
 #define LOG_SECTION_CURRENT LOG_SECTION_TEXTURE
 
-#define TEX_MAT_UID(pTxID, sTxID) ((std::uint64_t(pTxID) << 32u) | sTxID)
 
-
-// The S3O texture handler uses two textures.
+// The S3O texture handler uses two textures, and optionally a third.
 // The first contains diffuse color (RGB) and teamcolor (A)
 // The second contains glow (R), reflectivity (G) and 1-bit Alpha (A).
+// The third contains the tangent space normal (RG), roughness (B) and metalness (A).
+// ModelFragProgGL4.glsl takes a tex3 that is 1x1 for "this model has none".
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
@@ -51,6 +51,10 @@ void CS3OTextureHandler::Init()
 	// dummies
 	textures.emplace_back();
 	textures.emplace_back();
+
+	CBitmap bitmap;
+	bitmap.AllocDummy();
+	dummyTex3 = bitmap.CreateMipMapTexture();
 }
 
 void CS3OTextureHandler::Kill()
@@ -59,7 +63,13 @@ void CS3OTextureHandler::Kill()
 	for (S3OTexMat& texture: textures) {
 		glDeleteTextures(1, &(texture.tex1));
 		glDeleteTextures(1, &(texture.tex2));
+
+		if (texture.tex3 != dummyTex3)
+			glDeleteTextures(1, &(texture.tex3));
 	}
+
+	glDeleteTextures(1, &dummyTex3);
+	dummyTex3 = 0;
 
 	textures.clear();
 	textureCache.clear();
@@ -100,6 +110,9 @@ void CS3OTextureHandler::PreloadTexture(S3DModel* model, bool invertAxis, bool i
 
 	LoadAndCacheTexture(model, 0, invertAxis, invertAlpha, true);
 	LoadAndCacheTexture(model, 1, invertAxis,       false, true); // never invert alpha for tex2
+
+	if (!model->texs[2].empty())
+		LoadAndCacheTexture(model, 2, invertAxis,   false, true); // nor for tex3
 }
 
 
@@ -111,10 +124,12 @@ void CS3OTextureHandler::LoadTexture(S3DModel* model)
 	const unsigned int tex1ID = LoadAndCacheTexture(model, 0, false, false, false);
 	const unsigned int tex2ID = LoadAndCacheTexture(model, 1, false, false, false);
 
-	const auto texTableIter = textureTable.find(TEX_MAT_UID(tex1ID, tex2ID));
+	const unsigned int tex3ID = model->texs[2].empty() ? dummyTex3 : LoadAndCacheTexture(model, 2, false, false, false);
 
-	// even if both textures were already loaded as parts of
-	// other models, their pair might form a unique material
+	const auto texTableIter = textureTable.find({tex1ID, tex2ID, tex3ID});
+
+	// even if all textures were already loaded as parts of
+	// other models, their set might form a unique material
 	if (texTableIter == textureTable.end()) {
 		model->textureType = InsertTextureMat(model);
 	} else {
@@ -161,6 +176,8 @@ unsigned int CS3OTextureHandler::LoadAndCacheTexture(
 		if (!bitmap->Load(textureName) && !bitmap->Load("unittextures/" + textureName)) {
 			if (texNum == 0)
 				LOG_L(L_WARNING, "[%s] could not load primary texture \"%s\" from model \"%s\"", __func__, textureName.c_str(), model->name.c_str());
+			if (texNum == 2)
+				LOG_L(L_WARNING, "[%s] could not load texture \"%s\", its model is drawn without normal, roughness and metalness", __func__, textureName.c_str());
 
 			// file not found (or headless build), set a single pixel so model is visible
 			bitmap->AllocDummy(SColor(255 * (texNum == 0), 0, 0, 255 * (1 - invertAlpha)));
@@ -216,12 +233,13 @@ unsigned int CS3OTextureHandler::InsertTextureMat(const S3DModel* model)
 	texMat.num       = textures.size() - 1;
 	texMat.tex1      = tex1.texID;
 	texMat.tex2      = tex2.texID;
+	texMat.tex3      = model->texs[2].empty() ? dummyTex3 : textureCache[ model->texs[2] ].texID;
 	texMat.tex1SizeX = tex1.xsize;
 	texMat.tex1SizeY = tex1.ysize;
 	texMat.tex2SizeX = tex2.xsize;
 	texMat.tex2SizeY = tex2.ysize;
 
-	textureTable[TEX_MAT_UID(texMat.tex1, texMat.tex2)] = texMat.num;
+	textureTable[{texMat.tex1, texMat.tex2, texMat.tex3}] = texMat.num;
 
 	return texMat.num;
 }

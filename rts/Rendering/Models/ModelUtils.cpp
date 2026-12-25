@@ -315,6 +315,7 @@ void ModelUtils::GetModelParams(const LuaTable& modelTable, ModelParams& modelPa
 
 	CondGetLuaValue(modelParams.texs[0], "tex1");
 	CondGetLuaValue(modelParams.texs[1], "tex2");
+	CondGetLuaValue(modelParams.texs[2], "tex3");
 
 	CondGetLuaValue(modelParams.mins, "mins");
 	CondGetLuaValue(modelParams.maxs, "maxs");

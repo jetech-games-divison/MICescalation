@@ -3,6 +3,8 @@
 #ifndef S3O_TEXTURE_HANDLER_H
 #define S3O_TEXTURE_HANDLER_H
 
+#include <array>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -21,6 +23,7 @@ public:
 
 		unsigned int tex1;
 		unsigned int tex2;
+		unsigned int tex3; // the shared 1x1 dummy if the model has none
 
 		unsigned int tex1SizeX;
 		unsigned int tex1SizeY;
@@ -52,6 +55,8 @@ public:
 		return nullptr;
 	}
 
+	unsigned int GetDummyTex3() const { return dummyTex3; }
+
 private:
 	unsigned int LoadAndCacheTexture(
 		const S3DModel* model,
@@ -65,11 +70,13 @@ private:
 private:
 	typedef spring::unsynced_map<std::string, CachedS3OTex> TextureCache;
 	typedef spring::unsynced_map<std::string, CBitmap> BitmapCache;
-	typedef spring::unsynced_map<std::uint64_t, unsigned int> TextureTable;
+	typedef std::map<std::array<unsigned int, 3>, unsigned int> TextureTable;
 
-	TextureCache textureCache; // stores individual primary- and secondary-textures by name
-	TextureTable textureTable; // stores (primary, secondary) texture-pairs by unique ident
+	TextureCache textureCache; // stores individual textures by name
+	TextureTable textureTable; // stores materials by their (tex1, tex2, tex3) IDs
 	BitmapCache bitmapCache;
+
+	unsigned int dummyTex3 = 0;
 
 	std::vector<S3OTexMat> textures;
 };

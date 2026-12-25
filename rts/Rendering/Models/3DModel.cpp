@@ -16,6 +16,7 @@ S3DModel& S3DModel::operator= (S3DModel&& m) noexcept {
 	name = std::move(m.name);
 	texs[0] = std::move(m.texs[0]);
 	texs[1] = std::move(m.texs[1]);
+	texs[2] = std::move(m.texs[2]);
 
 	id = m.id;
 	numPieces = m.numPieces;

@@ -24,7 +24,7 @@ namespace Skinning {
 
 namespace ModelUtils {
 	struct ModelParams {
-		std::array<std::optional<std::string>, 2> texs;
+		std::array<std::optional<std::string>, 3> texs;
 		std::optional<float3> relMidPos;
 		std::optional<float3> mins;
 		std::optional<float3> maxs;

@@ -109,6 +109,8 @@ out Data {
 
 	vec4 worldPos;
 	vec3 worldNormal;
+	vec3 worldTangent;
+	vec3 worldBitangent;
 
 	// main light vector(s)
 	vec3 worldCameraDir;
@@ -260,12 +262,14 @@ Transform Lerp(Transform t0, Transform t1, float a) {
 
 // END TRS LIB
 
-void GetModelSpaceVertex(out vec4 msPosition, out vec3 msNormal)
+void GetModelSpaceVertex(out vec4 msPosition, out vec3 msNormal, out vec3 msTangent, out vec3 msBitangent)
 {
 	bool staticModel = (matrixMode > 0);
 
 	vec4 piecePos = vec4(pos, 1.0);
 	vec4 normal4 = vec4(normal, 0.0);
+	vec4 tangent4 = vec4(T, 0.0);
+	vec4 bitangent4 = vec4(B, 0.0);
 
 	uint bID0 = GetUnpackedValue(bonesInfo.x, 0u) + (GetUnpackedValue(bonesInfo.z, 0u) << 8u); //first boneID
 	
@@ -291,12 +295,16 @@ void GetModelSpaceVertex(out vec4 msPosition, out vec3 msNormal)
 
 	msPosition = ApplyTransform(tx, piecePos);
 	msNormal   = ApplyTransform(tx, normal4).xyz;
+	msTangent   = ApplyTransform(tx, tangent4).xyz;
+	msBitangent = ApplyTransform(tx, bitangent4).xyz;
 
 	if (staticModel || weights[0] == 1.0)
 		return;
 
 	msPosition *= weights[0];
 	msNormal   *= weights[0];
+	msTangent   *= weights[0];
+	msBitangent *= weights[0];
 
 	Transform bposeTra = transforms[instData.w + bID0];
 
@@ -322,6 +330,11 @@ void GetModelSpaceVertex(out vec4 msPosition, out vec3 msNormal)
 
 		msPosition += txPiecePos    * weights[bi];
 		msNormal   += txPieceNormal * weights[bi];
+
+		// same for the tangents
+		Transform skinTx = ApplyTransform(boneTx, ApplyTransform(bposeInvTra, bposeTra));
+		msTangent   += ApplyTransform(skinTx, tangent4).xyz   * weights[bi];
+		msBitangent += ApplyTransform(skinTx, bitangent4).xyz * weights[bi];
 	}
 }
 
@@ -331,11 +344,15 @@ void main(void)
 
 	vec4 modelPos;
 	vec3 modelNormal;
-	GetModelSpaceVertex(modelPos, modelNormal);
+	vec3 modelTangent;
+	vec3 modelBitangent;
+	GetModelSpaceVertex(modelPos, modelNormal, modelTangent, modelBitangent);
 
 	if (staticModel) {
 		worldPos = staticModelMatrix * modelPos;
 		worldNormal = mat3(staticModelMatrix) * modelNormal;
+		worldTangent = mat3(staticModelMatrix) * modelTangent;
+		worldBitangent = mat3(staticModelMatrix) * modelBitangent;
 	} else {
 		// do interpolation
 		Transform tx = Lerp(
@@ -347,6 +364,8 @@ void main(void)
 		worldPos = ApplyTransform(tx, modelPos);
 		tx.trSc = vec4(0, 0, 0, 1); //nullify the transform part
 		worldNormal = ApplyTransform(tx, modelNormal);
+		worldTangent = ApplyTransform(tx, modelTangent);
+		worldBitangent = ApplyTransform(tx, modelBitangent);
 	}
 
 	gl_ClipDistance[0] = dot(modelPos, clipPlane0); //upper construction clip plane

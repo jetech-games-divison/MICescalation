@@ -77,7 +77,15 @@ bool CubeMapHandler::Init() {
 		glTexImage2D(GL_TEXTURE_CUBE_MAP_NEGATIVE_Z, 0, GL_RGBA8, reflTexSize, reflTexSize, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
 	}
 
-	if (generateMipMaps)
+	if (globalRendering->haveGL4) {
+		glGenSamplers(1, &envMipSamplerID);
+		glSamplerParameteri(envMipSamplerID, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		glSamplerParameteri(envMipSamplerID, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glSamplerParameteri(envMipSamplerID, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glSamplerParameteri(envMipSamplerID, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	}
+
+	if (generateMipMaps || envMipSamplerID != 0)
 		glGenerateMipmapEXT(GL_TEXTURE_CUBE_MAP);
 
 	if (mapSkyReflections) {
@@ -125,6 +133,10 @@ void CubeMapHandler::Free() {
 	if (skyReflectionTexID != 0) {
 		glDeleteTextures(1, &skyReflectionTexID);
 		skyReflectionTexID = 0;
+	}
+	if (envMipSamplerID != 0) {
+		glDeleteSamplers(1, &envMipSamplerID);
+		envMipSamplerID = 0;
 	}
 
 	reflectionCubeFBO.Kill();
@@ -174,7 +186,7 @@ void CubeMapHandler::UpdateReflectionTexture()
 		currReflectionFace %= 6;
 	}
 
-	if (generateMipMaps && currReflectionFace == 0) {
+	if ((generateMipMaps || envMipSamplerID != 0) && currReflectionFace == 0) {
 		glBindTexture(GL_TEXTURE_CUBE_MAP, envReflectionTexID);
 		glGenerateMipmapEXT(GL_TEXTURE_CUBE_MAP);
 		glBindTexture(GL_TEXTURE_CUBE_MAP, 0);

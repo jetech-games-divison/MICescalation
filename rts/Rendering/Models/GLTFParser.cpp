@@ -111,7 +111,7 @@ namespace Impl {
 					case hashString("TANGENT"): {
 						fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec4>(asset, accessor, [&](const auto& val, std::size_t idx) {
 							verts[prevVertSize + idx].sTangent = float3{ val.x(), val.y(), val.z() }.ANormalize();
-							verts[prevVertSize + idx].tTangent = val.w() * verts[prevVertSize + idx].normal.cross(verts[prevVertSize + idx].sTangent).ANormalize();
+							verts[prevVertSize + idx].tTangent.x = val.w(); // only the sign, NORMAL may not have been read yet
 						});
 						seenTangents = true;
 					} break;
@@ -197,6 +197,8 @@ namespace Impl {
 
 			if (!seenTangents)
 				ModelUtils::CalculateTangents(verts, indcs);
+			else
+				std::for_each(verts.begin() + prevVertSize, verts.end(), [](auto& vert) { vert.tTangent = vert.tTangent.x * vert.normal.cross(vert.sTangent).ANormalize(); });
 		}
 	}
 
@@ -261,6 +263,10 @@ namespace Impl {
 				if (value.is_string())
 					optionalModelParams.texs[1] = value;
 			} break;
+			case hashString("tex3"): {
+				if (value.is_string())
+					optionalModelParams.texs[2] = value;
+			} break;
 			case hashString("midpos"): {
 				optionalModelParams.relMidPos = ParseFloat3(value);
 			} break;
@@ -298,13 +304,15 @@ namespace Impl {
 	void FindTextures(S3DModel* model, const fastgltf::Asset& asset, const std::string& modelBaseName, const ModelUtils::ModelParams& optionalModelParams)
 	{
 		std::string fullPath;
-		for (int i = 0; i < 2; ++i) {
+		for (int i = 0; i < 3; ++i) {
 			if (optionalModelParams.texs[i].has_value()) {
 				fullPath = "unittextures/" + *optionalModelParams.texs[i];
 				if (CFileHandler::FileExists(fullPath, SPRING_VFS_ZIP_FIRST)) {
 					model->texs[i] = fullPath;
 					continue;
 				}
+				if (i == 2)
+					LOG_SL(LOG_SECTION_MODEL, L_WARNING, "Tex3 '%s' of model '%s' not found, using the shading without it", fullPath.c_str(), modelBaseName.c_str());
 			}
 		}
 
@@ -430,7 +438,7 @@ void CGLTFParser::Load(S3DModel& model, const std::string& modelFilePath)
 
 	// Load textures
 	Impl::FindTextures(&model, asset, modelName, optionalModelParams);
-	LOG_SL(LOG_SECTION_MODEL, L_INFO, "Loading textures. Tex1: '%s' Tex2: '%s'", model.texs[0].c_str(), model.texs[1].c_str());
+	LOG_SL(LOG_SECTION_MODEL, L_INFO, "Loading textures. Tex1: '%s' Tex2: '%s' Tex3: '%s'", model.texs[0].c_str(), model.texs[1].c_str(), model.texs[2].c_str());
 
 	textureHandlerS3O.PreloadTexture(
 		&model,
