@@ -233,6 +233,36 @@ namespace Impl {
 		}
 	}
 
+	// A child "<piece>_lod<N>" of a piece's node is not a piece, it holds what is drawn for that piece at level N.
+	// Its geometry goes to the model and not to the piece, whose vertices are used by the simulation
+	bool ReadPieceLOD(S3DModel* model, const fastgltf::Asset& asset, size_t pieceNodeIdx, size_t nodeIdx) {
+		const auto& node = asset.nodes[nodeIdx];
+		const std::string prefix = std::string(asset.nodes[pieceNodeIdx].name) + "_lod";
+
+		for (size_t li = 0; li < model->lods.size(); ++li) {
+			if (std::string(node.name) != prefix + std::to_string(li + 1))
+				continue;
+
+			if (!node.meshIndex.has_value())
+				return true;
+
+			std::vector<SVertexData> verts;
+			std::vector<uint32_t> indcs;
+			ReadGeometryData(asset, asset.meshes[*node.meshIndex].primitives, verts, indcs, pieceNodeIdx);
+
+			auto& lod = model->lods[li];
+			const auto indexOffset = static_cast<uint32_t>(lod.vertices.size());
+
+			lod.vertices.insert(lod.vertices.end(), verts.begin(), verts.end());
+			for (const auto indx : indcs) {
+				lod.indices.emplace_back(indexOffset + indx);
+			}
+			return true;
+		}
+
+		return false;
+	}
+
 	void ParseSceneExtra(simdjson::dom::object* extras, std::size_t objectIndex, fastgltf::Category objectType, void* userPointer) {
 		if (objectType != fastgltf::Category::Scenes)
 			return;
@@ -293,6 +323,17 @@ namespace Impl {
 			case hashString("s3ocompat"): {
 				if (value.is_bool())
 					optionalModelParams.s3oCompat = value;
+			} break;
+			case hashString("lodpixels"): {
+				float2 px;
+				if (value.is_array() && value.get_array().size() == 2 && value.get_array().at(0).is_number() && value.get_array().at(1).is_number()) {
+					px.x = static_cast<float>(value.get_array().at(0).get_double());
+					px.y = static_cast<float>(value.get_array().at(1).get_double());
+				}
+				if (px.x > px.y && px.y > 0.0f)
+					optionalModelParams.lodPixels = px;
+				else
+					LOG_SL(LOG_SECTION_MODEL, L_WARNING, "Ignoring lodpixels, expected two positive numbers, the larger one first");
 			} break;
 			default: {
 				/*NO-OP*/
@@ -508,6 +549,10 @@ void CGLTFParser::Load(S3DModel& model, const std::string& modelFilePath)
 		}
 	}
 
+	for (auto& lod : model.lods) {
+		Impl::ReplaceNodeIndexWithPieceIndex(lod.vertices, nodeIdxToPieceIdx);
+	}
+
 	spring::unordered_set<size_t> allBones;
 	for (const auto& skin : asset.skins) {
 		for (size_t ji = 0; ji < skin.joints.size(); ++ji) {
@@ -529,6 +574,11 @@ void CGLTFParser::Load(S3DModel& model, const std::string& modelFilePath)
 
 	// will also calculate pieces / model bounding box
 	ModelUtils::ApplyModelProperties(&model, optionalModelParams);
+
+	const float2 lodPixels = optionalModelParams.lodPixels.value_or(float2{300.0f, 100.0f});
+	model.lods[0].sqPixels = Square(lodPixels.x);
+	model.lods[1].sqPixels = Square(lodPixels.y);
+	model.sqLength = Square(std::max(model.maxs.x - model.mins.x, model.maxs.z - model.mins.z));
 
 	ModelLog::LogModelProperties(model);
 }
@@ -613,6 +663,9 @@ GLTFPiece* CGLTFParser::LoadPiece(S3DModel* model, GLTFPiece* parentPiece, const
 	piece->scale = pieceTransform.s;
 
 	for (const auto childNodeIndex : node.children) {
+		if (Impl::ReadPieceLOD(model, asset, nodeIndex, childNodeIndex))
+			continue;
+
 		auto* childPiece = LoadPiece(model, piece, asset, childNodeIndex);
 		if (childPiece)
 			piece->children.push_back(childPiece);

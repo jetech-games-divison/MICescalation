@@ -85,6 +85,7 @@ class LuaUnsyncedRead {
 
 		static int GetRenderUnits(lua_State* L);
 		static int GetRenderUnitsDrawFlagChanged(lua_State* L);
+		static int GetRenderUnitLODCounts(lua_State* L);
 		static int GetRenderFeatures(lua_State* L);
 		static int GetRenderFeaturesDrawFlagChanged(lua_State* L);
 

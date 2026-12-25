@@ -136,6 +136,22 @@ void S3DModelVAO::ProcessIndicies(S3DModel* model)
 
 		std::for_each(begIdx, endIdx, [offset = modelPiece->vertIndex](uint32_t& indx) { indx += offset; }); // add per piece vertex offset to indices
 	}
+
+	//every level of detail is one more index range, drawn instead of the model's own
+	for (auto& lod : model->lods) {
+		const auto vertIndex = static_cast<uint32_t>(vertData.size());
+
+		lod.indxStart = static_cast<uint32_t>(indxData.size());
+		lod.indxCount = static_cast<uint32_t>(lod.indices.size());
+
+		vertData.insert(vertData.end(), lod.vertices.begin(), lod.vertices.end());
+		for (const uint32_t indx : lod.indices) {
+			indxData.emplace_back(vertIndex + indx);
+		}
+
+		lod.vertices = {};
+		lod.indices = {};
+	}
 }
 
 void S3DModelVAO::CreateVAO()
@@ -330,7 +346,18 @@ bool S3DModelVAO::AddToSubmission(const S3DModel* model, uint16_t paletteIndex)
 	return AddToSubmissionImpl(model, model->indxStart, model->indxCount, paletteIndex);
 }
 
-bool S3DModelVAO::AddToSubmission(const CUnit* unit)
+static SIndexAndCount GetLODIndices(const S3DModel* model, size_t level)
+{
+	//a level the model lacks is drawn as the next finer one it has
+	for (level = std::min(level, model->lods.size()); level > 0; --level) {
+		if (const auto& lod = model->lods[level - 1]; lod.indxCount > 0)
+			return { lod.indxStart, lod.indxCount };
+	}
+
+	return { model->indxStart, model->indxCount };
+}
+
+bool S3DModelVAO::AddToSubmission(const CUnit* unit, uint8_t lodBias)
 {
 	RECOIL_DETAILED_TRACY_ZONE;
 	assert(unit);
@@ -338,10 +365,11 @@ bool S3DModelVAO::AddToSubmission(const CUnit* unit)
 	const S3DModel* model = unit->model;
 	assert(model);
 
-	return AddToSubmissionImpl(unit, model->indxStart, model->indxCount, unit->paletteIndex);
+	const auto indices = GetLODIndices(model, unit->drawLOD + lodBias);
+	return AddToSubmissionImpl(unit, indices.index, indices.count, unit->paletteIndex);
 }
 
-bool S3DModelVAO::AddToSubmission(const CFeature* feature)
+bool S3DModelVAO::AddToSubmission(const CFeature* feature, uint8_t lodBias)
 {
 	RECOIL_DETAILED_TRACY_ZONE;
 	assert(feature);
@@ -349,7 +377,8 @@ bool S3DModelVAO::AddToSubmission(const CFeature* feature)
 	const S3DModel* model = feature->model;
 	assert(model);
 
-	return AddToSubmissionImpl(feature, model->indxStart, model->indxCount, feature->paletteIndex);
+	const auto indices = GetLODIndices(model, feature->drawLOD + lodBias);
+	return AddToSubmissionImpl(feature, indices.index, indices.count, feature->paletteIndex);
 }
 
 bool S3DModelVAO::AddToSubmission(const UnitDef* unitDef, uint16_t paletteIndex)

@@ -64,6 +64,8 @@ CONFIG(bool, UnitIconsAsUI).defaultValue(false).description("Draw unit icons lik
 CONFIG(bool, UnitIconsHideWithUI).defaultValue(false).description("Hide unit icons when UI is hidden.");
 CONFIG(float, UnitGhostIconsDimming).defaultValue(0.8).minimumValue(0.0f).maximumValue(1.0f).description("Dimming multiplier for out of radar ghost icons. Setting to 0 disables them.");
 
+CONFIG(float, UnitLODScale).defaultValue(1.0f).minimumValue(0.0f).description("Multiplies the size on screen that picks the level of detail of models which have simpler versions. Higher values keep detail for longer, 0 always draws full detail.");
+
 CONFIG(int, MaxDynamicModelLights)
 	.defaultValue(1)
 	.minimumValue(0);
@@ -1668,6 +1670,8 @@ void CUnitDrawerGL4::DrawOpaqueObjects(int modelType, bool drawReflection, bool 
 	SetTeamColor(0, 1.0f);
 	modelDrawerState->SetColorMultiplier();
 
+	const uint8_t lodBias = CUnitDrawerData::GetWaterLODBias(drawReflection || drawRefraction);
+
 	auto& smv = S3DModelVAO::GetInstance();
 	smv.Bind();
 
@@ -1689,7 +1693,7 @@ void CUnitDrawerGL4::DrawOpaqueObjects(int modelType, bool drawReflection, bool 
 				continue;
 			}
 
-			smv.AddToSubmission(o);
+			smv.AddToSubmission(o, lodBias);
 		}
 
 		smv.Submit(GL_TRIANGLES, false);
@@ -1711,6 +1715,8 @@ void CUnitDrawerGL4::DrawAlphaObjects(int modelType, bool drawReflection, bool d
 
 	const auto& mdlRenderer = modelDrawerData->GetModelRenderer(modelType);
 
+	const uint8_t lodBias = CUnitDrawerData::GetWaterLODBias(drawReflection || drawRefraction);
+
 	auto& smv = S3DModelVAO::GetInstance();
 	smv.Bind();
 
@@ -1730,7 +1736,7 @@ void CUnitDrawerGL4::DrawAlphaObjects(int modelType, bool drawReflection, bool d
 			if (!ShouldDrawAlphaUnit(o, thisPassMask))
 				continue;
 
-			smv.AddToSubmission(o);
+			smv.AddToSubmission(o, lodBias);
 		}
 
 		smv.Submit(GL_TRIANGLES, false);

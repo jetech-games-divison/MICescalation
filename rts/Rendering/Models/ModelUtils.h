@@ -33,6 +33,7 @@ namespace ModelUtils {
 		std::optional<bool> flipTextures;
 		std::optional<bool> invertTeamColor;
 		std::optional<bool> s3oCompat;
+		std::optional<float2> lodPixels;
 	};
 
 	// Iterate over the model and calculate its overall dimensions

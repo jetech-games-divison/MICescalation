@@ -34,7 +34,14 @@ public:
 public:
 	bool GetFullRead() const override { return true; }
 	int  GetReadAllyTeam() const override { return AllAccessTeam; }
+
+	// levels to go coarser than drawLOD in water reflections and refractions
+	static uint8_t GetWaterLODBias(bool waterPass) { return waterPass && sqLODPixelSize > 0.0f; }
 protected:
+	// squared length one pixel covers at a distance of 1 from the player camera, scaled by UnitLODScale
+	// 0 = everything in full detail. Set by CUnitDrawerData::Update, which runs before the one of the features
+	inline static float sqLODPixelSize = 0.0f;
+
 	static constexpr int MT_CHUNK_OR_MIN_CHUNK_SIZE_SMMA = 128;
 	static constexpr int MT_CHUNK_OR_MIN_CHUNK_SIZE_UPDT = 256;
 };
@@ -223,6 +230,11 @@ inline void CModelDrawerDataBase<T>::UpdateCommon(T* o)
 	assert(o);
 	o->previousDrawFlag = o->drawFlag;
 	UpdateObjectDrawFlags(o);
+
+	if (o->model != nullptr) {
+		const float sqCamDist = o->drawMidPos.SqDistance(CCameraHandler::GetCamera(CCamera::CAMTYPE_PLAYER)->GetPos());
+		o->drawLOD = o->model->CalcLOD(sqCamDist * sqLODPixelSize, o->drawLOD);
+	}
 
 	if (o->alwaysUpdateMat || (o->drawFlag > DrawFlags::SO_NODRAW_FLAG && o->drawFlag < DrawFlags::SO_DRICON_FLAG))
 		UpdateObjectTrasform(o);

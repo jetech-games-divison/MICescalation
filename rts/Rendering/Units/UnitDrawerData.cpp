@@ -127,7 +127,9 @@ CUnitDrawerData::CUnitDrawerData(bool& mtModelDrawer_)
 	iconHideWithUI = configHandler->GetBool("UnitIconsHideWithUI");
 	ghostIconDimming = configHandler->GetFloat("UnitGhostIconsDimming");
 
-	configHandler->NotifyOnChange(this, {"UnitGhostIconsDimming"});
+	lodScale = configHandler->GetFloat("UnitLODScale");
+
+	configHandler->NotifyOnChange(this, {"UnitGhostIconsDimming", "UnitLODScale"});
 
 	unitDefImages.clear();
 	unitDefImages.resize(unitDefHandler->NumUnitDefs() + 1);
@@ -174,6 +176,7 @@ CUnitDrawerData::~CUnitDrawerData()
 void CUnitDrawerData::ConfigNotify(const std::string& key, const std::string& value)
 {
 	ghostIconDimming = configHandler->GetFloat("UnitGhostIconsDimming");
+	lodScale = configHandler->GetFloat("UnitLODScale");
 }
 
 void CUnitDrawerData::Update()
@@ -193,6 +196,8 @@ void CUnitDrawerData::Update()
 		dist = std::max(0.0f, CGround::LinePlaneCol(camPos, camDir, 150000.0f, readMap->GetCurrAvgHeight()));
 
 	iconZoomDist = dist;
+
+	sqLODPixelSize = (lodScale > 0.0f) ? Square(CCameraHandler::GetCamera(CCamera::CAMTYPE_PLAYER)->GetLPPScale() / lodScale) : 0.0f;
 
 	const auto updateBody = [this](CUnit* u) {
 		UpdateDrawPos(u);

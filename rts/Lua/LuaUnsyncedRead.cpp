@@ -170,6 +170,7 @@ bool LuaUnsyncedRead::PushEntries(lua_State* L)
 
 	REGISTER_LUA_CFUNC(GetRenderUnits);
 	REGISTER_LUA_CFUNC(GetRenderUnitsDrawFlagChanged);
+	REGISTER_LUA_CFUNC(GetRenderUnitLODCounts);
 	REGISTER_LUA_CFUNC(GetRenderFeatures);
 	REGISTER_LUA_CFUNC(GetRenderFeaturesDrawFlagChanged);
 
@@ -2399,6 +2400,25 @@ int LuaUnsyncedRead::GetRenderUnits(lua_State* L)
 int LuaUnsyncedRead::GetRenderUnitsDrawFlagChanged(lua_State* L)
 {
 	return GetRenderObjectsDrawFlagChanged(L, unitDrawer->GetUnsortedUnits(), __func__);
+}
+
+/***
+ * @function Spring.GetRenderUnitLODCounts
+ * Counts the units in the opaque pass of the last drawn frame by the level of detail of their model.
+ * @return integer full
+ * @return integer lod1
+ * @return integer lod2
+ */
+int LuaUnsyncedRead::GetRenderUnitLODCounts(lua_State* L)
+{
+	std::array<int, 1 + S3DModel::NUM_MODEL_LODS> counts = {};
+	for (const CUnit* unit : unitDrawer->GetUnsortedUnits()) {
+		counts[unit->drawLOD] += unit->HasDrawFlag(DrawFlags::SO_OPAQUE_FLAG);
+	}
+	for (const int count : counts) {
+		lua_pushinteger(L, count);
+	}
+	return counts.size();
 }
 
 /***

@@ -348,6 +348,8 @@ void CFeatureDrawerGL4::DrawOpaqueObjects(int modelType, bool drawReflection, bo
 	SetTeamColor(0, 1.0f);
 	modelDrawerState->SetColorMultiplier();
 
+	const uint8_t lodBias = CFeatureDrawerData::GetWaterLODBias(drawReflection || drawRefraction);
+
 	auto& smv = S3DModelVAO::GetInstance();
 	smv.Bind();
 
@@ -361,7 +363,7 @@ void CFeatureDrawerGL4::DrawOpaqueObjects(int modelType, bool drawReflection, bo
 			if (!ShouldDrawOpaqueFeature(o, thisPassMask))
 				continue;
 
-			smv.AddToSubmission(o);
+			smv.AddToSubmission(o, lodBias);
 		}
 
 		smv.Submit(GL_TRIANGLES, false);
@@ -378,6 +380,8 @@ void CFeatureDrawerGL4::DrawAlphaObjects(int modelType, bool drawReflection, boo
 		(drawRefraction * DrawFlags::SO_REFRAC_FLAG);
 
 	const auto& mdlRenderer = modelDrawerData->GetModelRenderer(modelType);
+
+	const uint8_t lodBias = CFeatureDrawerData::GetWaterLODBias(drawReflection || drawRefraction);
 
 	auto& smv = S3DModelVAO::GetInstance();
 	smv.Bind();
@@ -398,7 +402,7 @@ void CFeatureDrawerGL4::DrawAlphaObjects(int modelType, bool drawReflection, boo
 			if (!ShouldDrawAlphaFeature(o, thisPassMask))
 				continue;
 
-			smv.AddToSubmission(o);
+			smv.AddToSubmission(o, lodBias);
 		}
 
 		smv.Submit(GL_TRIANGLES, false);

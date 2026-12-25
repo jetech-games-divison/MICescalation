@@ -34,6 +34,9 @@ S3DModel& S3DModel::operator= (S3DModel&& m) noexcept {
 	indxStart = m.indxStart;
 	indxCount = m.indxCount;
 
+	lods = std::move(m.lods);
+	sqLength = m.sqLength;
+
 	pieceObjects.swap(m.pieceObjects);
 
 	for (auto po : pieceObjects)

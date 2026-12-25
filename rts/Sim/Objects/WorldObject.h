@@ -96,6 +96,7 @@ public:
 
 	uint8_t drawFlag = DrawFlags::SO_NODRAW_FLAG;
 	uint8_t previousDrawFlag = DrawFlags::SO_NODRAW_FLAG;
+	uint8_t drawLOD = 0;        ///< unsynced, level of detail the model is drawn at (0 = full)
 
 	S3DModel* model = nullptr;
 protected:

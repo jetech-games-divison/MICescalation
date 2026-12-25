@@ -67,8 +67,9 @@ public:
 
 	bool AddToSubmission(const S3DModel* model, uint16_t paletteIndex);
 
-	bool AddToSubmission(const CUnit* unit);
-	bool AddToSubmission(const CFeature* feature);
+	// drawn at the object's drawLOD, lodBias levels coarser
+	bool AddToSubmission(const CUnit* unit, uint8_t lodBias = 0);
+	bool AddToSubmission(const CFeature* feature, uint8_t lodBias = 0);
 
 	bool AddToSubmission(const UnitDef* unitDef, uint16_t paletteIndex);
 	void Submit(GLenum mode = GL_TRIANGLES, bool bindUnbind = false);

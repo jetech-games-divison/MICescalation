@@ -8,6 +8,7 @@
 
 #include "3DModelDefs.hpp"
 #include "ModelsMemStorage.h"
+#include "VertexData.hpp"
 #include "System/float3.h"
 
 struct S3DModelPiece;
@@ -79,8 +80,39 @@ struct S3DModel
 	float3 GetDrawMidPos() const { return relMidPos; }
 
 	const ScopedTransformMemAlloc& GetTransformAlloc() const { return traAlloc; }
+
+	// a simpler version of the whole model, unsynced and only ever drawn
+	struct LOD {
+		// empty once the model is in the VAO
+		std::vector<SVertexData> vertices;
+		std::vector<uint32_t> indices;
+
+		uint32_t indxStart = 0; //global VBO offset
+		uint32_t indxCount = 0; //0 = the model lacks this level
+
+		float sqPixels = 0.0f; //squared length on screen below which the level is used
+	};
+
+	// returns 0 for the full model, N for lods[N - 1]
+	// sqElmosPerPixel is the squared length one pixel covers at the model's distance
+	uint8_t CalcLOD(float sqElmosPerPixel, uint8_t prevLOD) const {
+		// a level is left again only at a size 10% above the one it is entered at, stops flickering
+		static constexpr float SQ_HYSTERESIS = 1.1f * 1.1f;
+
+		for (size_t i = lods.size(); i > 0; --i) {
+			const LOD& lod = lods[i - 1];
+
+			if (lod.indxCount == 0)
+				continue;
+			if (sqLength < lod.sqPixels * sqElmosPerPixel * ((prevLOD >= i) ? SQ_HYSTERESIS : 1.0f))
+				return static_cast<uint8_t>(i);
+		}
+
+		return 0;
+	}
 public:
 	static constexpr size_t NUM_MODEL_TEXTURES = 3;
+	static constexpr size_t NUM_MODEL_LODS = 2;
 
 	std::string name;
 	std::array<std::string, NUM_MODEL_TEXTURES> texs;
@@ -94,6 +126,9 @@ public:
 
 	uint32_t indxStart; //global VBO offset, size data
 	uint32_t indxCount;
+
+	std::array<LOD, NUM_MODEL_LODS> lods;
+	float sqLength = 0.0f; //squared longest horizontal extent, only used to pick from lods
 
 	ModelType type;
 
