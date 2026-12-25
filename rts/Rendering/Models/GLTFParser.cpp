@@ -246,6 +246,13 @@ namespace Impl {
 			if (!node.meshIndex.has_value())
 				return true;
 
+			// would also be collected as a skinned mesh of the model itself
+			if (node.skinIndex.has_value())
+				throw content_error("[GLTFParser] Level of detail \"" + std::string(node.name) + "\" has a skin, only rigid ones are supported");
+
+			if (!GetNodeTransform(node).IsIdentity())
+				LOG_SL(LOG_SECTION_MODEL, L_WARNING, "The transform of level of detail '%s' is ignored, its mesh has to be in the space of its piece", std::string(node.name).c_str());
+
 			std::vector<SVertexData> verts;
 			std::vector<uint32_t> indcs;
 			ReadGeometryData(asset, asset.meshes[*node.meshIndex].primitives, verts, indcs, pieceNodeIdx);

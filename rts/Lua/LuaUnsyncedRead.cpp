@@ -2404,7 +2404,7 @@ int LuaUnsyncedRead::GetRenderUnitsDrawFlagChanged(lua_State* L)
 
 /***
  * @function Spring.GetRenderUnitLODCounts
- * Counts the units in the opaque pass of the last drawn frame by the level of detail of their model.
+ * Counts the units flagged for the opaque pass, those drawn by Lua included, by the level of detail of their model.
  * @return integer full
  * @return integer lod1
  * @return integer lod2

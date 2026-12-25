@@ -102,7 +102,8 @@ vec3 GetShadowMult(vec3 shadowCoord, float NdotL) {
 vec3 GetMappedNormal(vec2 texNormal) {
 	vec3 n = vec3(NORM2SNORM(texNormal), 0.0);
 	n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
-	return normalize(n.x * worldTangent + n.y * worldBitangent + n.z * worldNormal);
+	n = n.x * worldTangent + n.y * worldBitangent + n.z * worldNormal;
+	return normalize(dot(n, n) > 0.0 ? n : worldNormal); // zero where the model has no tangents
 }
 
 // squared GGX alpha, widened by how much the normal varies over the pixel (Tokuyoshi & Kaplanyan 2019)

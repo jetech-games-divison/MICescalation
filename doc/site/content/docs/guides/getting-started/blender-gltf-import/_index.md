@@ -58,14 +58,22 @@ The list of supported key-values is following:
 | ----------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tex1`            | `string`   | Relative path to `tex1` in `UnitTextures` directory, empty by default                                                                                         |
 | `tex2`            | `string`   | Relative path to `tex2` in `UnitTextures` directory, empty by default                                                                                         |
+| `tex3`            | `string`   | Relative path to `tex3` in `UnitTextures`: tangent space normal in RG, roughness in B, metalness in A. Without it the model is shaded as before               |
 | `midpos`          | `float[3]` | Relative middle of the model position, by default calculated based on the model dimensions                                                                    |
 | `mins`            | `float[3]` | Minimum bounds of the model, in the model space, by default calculated based on the model dimensions                                                          |
 | `maxs`            | `float[3]` | Maximum bounds of the model, in the model space, by default calculated based on the model dimensions                                                          |
 | `height`          | `float`    | The height of the model, by default calculated based on the model dimensions                                                                                  |
 | `radius`          | `float`    | The radius of the model, by default calculated based on the model dimensions                                                                                  |
+| `lodpixels`       | `float[2]` | Length on screen in pixels below which level of detail 1 and 2 are used, `[300, 100]` by default                                                              |
 | `fliptextures`    | `boolean`  | Whether to flip the supplied `tex1` / `tex2` (if supported by the texture types). `False` by default                                                          |
 | `invertteamcolor` | `boolean`  | Whether to inverse the teamcolor in `tex1` (if supported by the texture types). `False` by default                                                            |
 | `s3ocompat`       | `boolean`  | Transform the model such that its animation and worldspace position matches those of s3o (left-hand coordinate system). `False` by default. Very experimental |
+
+A model with `tex3` should be exported with tangents, one material per mesh. `tex2.g` (reflectivity) is not used then.
+
+### Levels of detail
+
+A piece may have direct child nodes named `<piece>_lod1` and `<piece>_lod2` with a simpler mesh. They are not pieces and are only drawn, in place of all full meshes, when the model is small on screen. A piece without such a node is not drawn at that level. The transform of these nodes is ignored, so leave it at identity; they cannot have a skin. The `UnitLODScale` setting multiplies the size on screen: higher values keep detail for longer, 0 always draws full detail.
 
 > [!NOTE]
 > You can export any additional attributes not listed above, there's no harm in that

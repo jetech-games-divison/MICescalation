@@ -404,6 +404,12 @@ void ModelUtils::CalculateTangents(std::vector<SVertexData>& verts, const std::v
 	if (indcs.size() < 3)
 		return;
 
+	// summed up below, but vertices are constructed with the x- and y-axis
+	for (auto& vert : verts) {
+		vert.sTangent = ZeroVector;
+		vert.tTangent = ZeroVector;
+	}
+
 	// set the triangle-level S- and T-tangents
 	for (size_t i = 0, n = indcs.size(); i < n; i += 3) {
 
