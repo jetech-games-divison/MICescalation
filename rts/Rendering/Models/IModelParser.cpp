@@ -103,6 +103,8 @@ static void LoadDummyModel(S3DModel& model)
 	model.AddPiece(g3DOParser.AllocPiece());
 	model.FlattenPieceTree(model.GetRootPiece()); //useless except for setting up traAlloc
 	model.GetRootPiece()->SetCollisionVolume(CollisionVolume('b', 'z', -UpVector, ZeroVector));
+	// what a failed parser may have read already
+	model.lods = {};
 	model.loadStatus = S3DModel::LoadStatus::LOADED;
 }
 

@@ -38,7 +38,7 @@ public:
 	// levels to go coarser than drawLOD in water reflections and refractions
 	static uint8_t GetWaterLODBias(bool waterPass) { return waterPass && sqLODPixelSize > 0.0f; }
 protected:
-	// squared length one pixel covers at a distance of 1 from the player camera, scaled by UnitLODScale
+	// squared length one pixel covers at a depth of 1 from the player camera, scaled by UnitLODScale
 	// 0 = everything in full detail. Set by CUnitDrawerData::Update, which runs before the one of the features
 	inline static float sqLODPixelSize = 0.0f;
 
@@ -232,8 +232,15 @@ inline void CModelDrawerDataBase<T>::UpdateCommon(T* o)
 	UpdateObjectDrawFlags(o);
 
 	if (o->model != nullptr) {
-		const float sqCamDist = o->drawMidPos.SqDistance(CCameraHandler::GetCamera(CCamera::CAMTYPE_PLAYER)->GetPos());
-		o->drawLOD = o->model->CalcLOD(sqCamDist * sqLODPixelSize, o->drawLOD);
+		const auto* cam = CCameraHandler::GetCamera(CCamera::CAMTYPE_PLAYER);
+		const float3 camToObj = o->drawMidPos - cam->GetPos();
+
+		// size on screen goes with the depth, not with the distance, which would drop detail towards the screen's edges
+		// what is beside or behind the camera only casts shadows, its depth would ask for full detail
+		const float depth = std::max(camToObj.dot(cam->GetDir()), 0.0f);
+		const float sqDepth = std::max(depth * depth, 0.25f * camToObj.SqLength());
+
+		o->drawLOD = o->model->CalcLOD(sqDepth * sqLODPixelSize, o->drawLOD);
 	}
 
 	if (o->alwaysUpdateMat || (o->drawFlag > DrawFlags::SO_NODRAW_FLAG && o->drawFlag < DrawFlags::SO_DRICON_FLAG))
