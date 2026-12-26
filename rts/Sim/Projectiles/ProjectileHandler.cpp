@@ -403,10 +403,9 @@ static bool CheckProjectileCollisionFlags(const CProjectile* p, const CUnit* u)
 
 	if ((collFlags & Collision::NOFIREBASES) != 0) {
 		const CUnit* owner = p->owner();
-		const CUnit* trans = (owner != nullptr)? owner->GetTransporter(): nullptr;
 
-		// check if the unit being collided with is occupied by p's owner
-		if (u == trans && trans->unitDef->isFirePlatform)
+		// check if the unit being collided with is occupied by p's owner, or rides along with it
+		if (owner != nullptr && owner->SharesFirePlatform(u))
 			return false;
 	}
 

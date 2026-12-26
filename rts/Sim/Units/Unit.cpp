@@ -2581,6 +2581,12 @@ bool CUnit::ScriptDecloak(const CSolidObject* object, const CWeapon* weapon)
 /******************************************************************************/
 /******************************************************************************/
 
+bool CUnit::SharesFirePlatform(const CUnit* u) const
+{
+	return (transporter != nullptr && transporter->unitDef->isFirePlatform && (u == transporter || u->transporter == transporter));
+}
+
+
 bool CUnit::CanTransport(const CUnit* unit) const
 {
 	RECOIL_DETAILED_TRACY_ZONE;

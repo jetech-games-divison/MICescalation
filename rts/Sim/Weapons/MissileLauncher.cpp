@@ -214,6 +214,7 @@ bool CMissileLauncher::HaveFreeLineOfFire(const float3& srcPos, const float3& tg
 	const bool scanForAllies = ((avoidFlags & Collision::NOFRIENDLIES) == 0);
 	const bool scanForNeutrals = ((avoidFlags & Collision::NONEUTRALS) == 0);
 	const bool scanForFeatures = ((avoidFlags & Collision::NOFEATURES) == 0);
+	const bool skipFireBase = ((avoidFlags & Collision::NOFIREBASES) != 0);
 	for (const int quadIdx : *qfQuery.quads) {
 		const CQuadField::Quad& quad = quadField.GetQuad(quadIdx);
 
@@ -221,6 +222,8 @@ bool CMissileLauncher::HaveFreeLineOfFire(const float3& srcPos, const float3& tg
 		if (scanForAllies) {
 			for (const CUnit* u : quad.teamUnits[owner->allyteam]) {
 				if (u == owner)
+					continue;
+				if (skipFireBase && owner->SharesFirePlatform(u))
 					continue;
 				if (!u->HasCollidableStateBit(CSolidObject::CSTATE_BIT_QUADMAPRAYS))
 					continue;
@@ -264,6 +267,8 @@ bool CMissileLauncher::HaveFreeLineOfFire(const float3& srcPos, const float3& tg
 				if (!u->IsNeutral())
 					continue;
 				if (u == owner)
+					continue;
+				if (skipFireBase && owner->SharesFirePlatform(u))
 					continue;
 				if (!u->HasCollidableStateBit(CSolidObject::CSTATE_BIT_QUADMAPRAYS))
 					continue;

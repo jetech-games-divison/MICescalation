@@ -217,6 +217,7 @@ float TraceRay(
 	const bool scanForEnemies  = ((traceFlags & Collision::NOENEMIES   ) == 0);
 	const bool scanForAllies   = ((traceFlags & Collision::NOFRIENDLIES) == 0);
 	const bool scanForFeatures = ((traceFlags & Collision::NOFEATURES  ) == 0);
+	const bool skipFireBase    = ((traceFlags & Collision::NOFIREBASES ) != 0 && owner != nullptr);
 	const bool scanForNeutrals = ((traceFlags & Collision::NONEUTRALS  ) == 0);
 	const bool scanForGround   = ((traceFlags & Collision::NOGROUND    ) == 0);
 	const bool scanForCloaked  = ((traceFlags & Collision::NOCLOAKED   ) == 0);
@@ -275,6 +276,8 @@ float TraceRay(
 
 				for (CUnit* u: quad.units) {
 					if (u == owner)
+						continue;
+					if (skipFireBase && owner->SharesFirePlatform(u))
 						continue;
 
 					if (!u->HasCollidableStateBit(CSolidObject::CSTATE_BIT_QUADMAPRAYS))
@@ -543,6 +546,7 @@ bool TestCone(
 	const bool scanForAllies   = ((traceFlags & Collision::NOFRIENDLIES) == 0);
 	const bool scanForNeutrals = ((traceFlags & Collision::NONEUTRALS  ) == 0);
 	const bool scanForFeatures = ((traceFlags & Collision::NOFEATURES  ) == 0);
+	const bool skipFireBase    = ((traceFlags & Collision::NOFIREBASES ) != 0 && owner != nullptr);
 
 	for (const int quadIdx: *qfQuery.quads) {
 		const CQuadField::Quad& quad = quadField.GetQuad(quadIdx);
@@ -550,6 +554,8 @@ bool TestCone(
 		if (scanForAllies) {
 			for (const CUnit* u: quad.teamUnits[allyteam]) {
 				if (u == owner)
+					continue;
+				if (skipFireBase && owner->SharesFirePlatform(u))
 					continue;
 				if (!u->HasCollidableStateBit(CSolidObject::CSTATE_BIT_QUADMAPRAYS))
 					continue;
@@ -564,6 +570,8 @@ bool TestCone(
 				if (!u->IsNeutral())
 					continue;
 				if (u == owner)
+					continue;
+				if (skipFireBase && owner->SharesFirePlatform(u))
 					continue;
 				if (!u->HasCollidableStateBit(CSolidObject::CSTATE_BIT_QUADMAPRAYS))
 					continue;
@@ -610,6 +618,7 @@ bool TestTrajectoryCone(
 	const bool scanForAllies   = ((traceFlags & Collision::NOFRIENDLIES) == 0);
 	const bool scanForNeutrals = ((traceFlags & Collision::NONEUTRALS  ) == 0);
 	const bool scanForFeatures = ((traceFlags & Collision::NOFEATURES  ) == 0);
+	const bool skipFireBase    = ((traceFlags & Collision::NOFIREBASES ) != 0 && owner != nullptr);
 
 	for (const int quadIdx: *qfQuery.quads) {
 		const CQuadField::Quad& quad = quadField.GetQuad(quadIdx);
@@ -618,6 +627,8 @@ bool TestTrajectoryCone(
 		if (scanForAllies) {
 			for (const CUnit* u: quad.teamUnits[allyteam]) {
 				if (u == owner)
+					continue;
+				if (skipFireBase && owner->SharesFirePlatform(u))
 					continue;
 				if (!u->HasCollidableStateBit(CSolidObject::CSTATE_BIT_QUADMAPRAYS))
 					continue;
@@ -634,6 +645,8 @@ bool TestTrajectoryCone(
 				if (!u->IsNeutral())
 					continue;
 				if (u == owner)
+					continue;
+				if (skipFireBase && owner->SharesFirePlatform(u))
 					continue;
 				if (!u->HasCollidableStateBit(CSolidObject::CSTATE_BIT_QUADMAPRAYS))
 					continue;

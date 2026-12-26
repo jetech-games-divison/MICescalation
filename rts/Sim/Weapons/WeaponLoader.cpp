@@ -187,6 +187,8 @@ void CWeaponLoader::InitWeapon(CUnit* owner, CWeapon* weapon, const UnitDefWeapo
 	weapon->heightBoostFactor = weaponDef->heightBoostFactor;
 	weapon->collisionFlags = weaponDef->collisionFlags;
 
+	// shots that pass through the firebase need not wait for it to get out of the way
+	weapon->avoidFlags |= (weaponDef->collisionFlags & Collision::NOFIREBASES);
 	weapon->avoidFlags |= (Collision::NONEUTRALS   * (!weaponDef->avoidNeutral));
 	weapon->avoidFlags |= (Collision::NOFRIENDLIES * (!weaponDef->avoidFriendly));
 	weapon->avoidFlags |= (Collision::NOFEATURES   * (!weaponDef->avoidFeature));

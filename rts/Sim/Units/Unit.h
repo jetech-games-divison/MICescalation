@@ -221,6 +221,9 @@ public:
 	void SetTransporter(CUnit* trans) { transporter = trans; }
 	CUnit* GetTransporter() const { return transporter; }
 
+	// true if <this> rides on a fire-platform and <u> is that platform or rides on it too
+	bool SharesFirePlatform(const CUnit* u) const;
+
 	bool AttachUnit(CUnit* unit, int piece, bool force = false);
 	bool CanTransport(const CUnit* unit) const;
 

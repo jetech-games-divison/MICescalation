@@ -19,7 +19,7 @@ namespace Collision {
 		NOFRIENDLIES = 1 << 1,
 		NOFEATURES   = 1 << 2,
 		NONEUTRALS   = 1 << 3,
-		NOFIREBASES  = 1 << 4, // ignored by raytraces; not added to avoidFlags
+		NOFIREBASES  = 1 << 4, // skip the owner's fire-platform and its other passengers
 		NONONTARGETS = 1 << 5, // ignored by raytraces; not added to avoidFlags
 		NOGROUND     = 1 << 6,
 		NOCLOAKED    = 1 << 7,
